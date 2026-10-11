@@ -1,12 +1,14 @@
-"""Compact fight-card digest of a ufc.com event page.
+"""Compact fight-card digest of a ufc.com event page or its live stats feed.
 
-ufc.com updates its event pages during the event, one result at a time, so live_event watches them.
-The flattened page text separates each "Win"/"Loss" label from its fighter, so this reads the
-fight listing markup instead and returns one line per bout. The digest is both the change signal
+During an event the page HTML keeps its result fields empty; the page's JavaScript fills them from a
+live stats JSON feed. So live_event reads that feed (parse_live_feed, URL from live_feed_url) and
+falls back to the page markup (parse_card), which carries results only once ufc.com rebuilds the page
+after the event. Both return the same bouts, one line per bout. The digest is both the change signal
 (its hash) and what the live agent reads.
 """
 import datetime
 import hashlib
+import json
 
 from selectolax.lexbor import LexborHTMLParser
 
@@ -50,6 +52,54 @@ def parse_card(html):
     return bouts
 
 
+def live_feed_url(html):
+    """The live stats feed URL named in the page's Drupal settings, or None when the page has none."""
+    node = LexborHTMLParser(html).css_first("script[data-drupal-selector='drupal-settings-json']")
+    try:
+        settings = json.loads(node.text()) if node is not None else {}
+    except ValueError:
+        return None
+    base = (settings.get("ufcLiveStatsApi") or {}).get("baseUrl")
+    event_fmid = (settings.get("eventLiveStats") or {}).get("event_fmid")
+    if not base or not str(event_fmid or "").isdigit():
+        return None
+    return f"{base.rstrip('/')}/event/live/{event_fmid}.json"
+
+
+def _outcome_label(fighter):
+    outcome = (fighter.get("Outcome") or {}).get("Outcome") or ""
+    return "NC" if outcome.lower() in ("nc", "no contest") else outcome
+
+
+def parse_live_feed(text):
+    """Bouts from the live stats feed, in parse_card's shape plus final (the feed marks the bout over)."""
+    detail = json.loads(text).get("LiveEventDetail") or {}
+    bouts = []
+    for fight in sorted(detail.get("FightCard") or [], key=lambda f: f.get("FightOrder") or 0):
+        corners = {(f.get("Corner") or "").lower(): f for f in fight.get("Fighters") or []}
+        red, blue = corners.get("red", {}), corners.get("blue", {})
+        result = fight.get("Result") or {}
+        weight = (fight.get("WeightClass") or {}).get("Description") or ""
+        bouts.append({
+            "fight_id": str(fight.get("FightId") or ""),
+            "weight_class": f"{weight} Bout" if weight else "",
+            "red": _feed_name(red),
+            "blue": _feed_name(blue),
+            "red_outcome": _outcome_label(red),
+            "blue_outcome": _outcome_label(blue),
+            "round": str(result.get("EndingRound") or ""),
+            "time": result.get("EndingTime") or "",
+            "method": result.get("Method") or "",
+            "final": fight.get("Status") == "Final",
+        })
+    return bouts
+
+
+def _feed_name(fighter):
+    name = fighter.get("Name") or {}
+    return " ".join(part for part in (name.get("FirstName"), name.get("LastName")) if part)
+
+
 def bout_line(bout):
     def corner(name, outcome):
         return f"{name} [{outcome}]" if outcome else name
@@ -62,6 +112,11 @@ def bout_line(bout):
 
 def has_result(bout):
     return bool(bout["method"] and (bout["red_outcome"] or bout["blue_outcome"]))
+
+
+def bout_over(bout):
+    """Finished with a result, or marked final by the feed (a cancelled bout never gets one)."""
+    return has_result(bout) or bool(bout.get("final"))
 
 
 def card_fingerprint(bouts):

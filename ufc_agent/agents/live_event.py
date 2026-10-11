@@ -1,11 +1,12 @@
 """Watch one event while it happens and record each result as it is posted.
 
-The watcher is code: every poll it fetches the ufc.com event page, builds the bout digest
+The watcher is code: every poll it reads the event's live stats feed (named on the ufc.com event page,
+whose own HTML only shows results once the event is over), builds the bout digest
 (ufc_agent/fetch/ufc_card.py) and hashes it. Only when the hash changes does the agent run, with the
 finished bouts and the bouts the database still has scheduled. Results are saved as provisional;
 post_event_stats overwrites them with ufcstats' verified results and stats the next day.
 
-If the page cannot be fetched several polls in a row, the agent searches instead, at most every
+If the feed cannot be fetched several polls in a row, the agent searches instead, at most every
 10 minutes, because grounded search has a small daily quota.
 
 Run by hand:
@@ -13,7 +14,7 @@ Run by hand:
 Replay a saved page (always shadow):
     python -m ufc_agent.agents.live_event --event-id <uuid> --html-file page.html
 Scheduled (GitHub Actions, hourly): find the event whose window includes now, store its real start
-time from ufc.com, and watch it; exits at once when no event is on:
+time from ufc.com, and watch it until its window ends; exits at once when no event is on:
     python -m ufc_agent.agents.live_event --auto [--max-hours 5.8]
 """
 import argparse
@@ -26,7 +27,8 @@ from ufc_agent.agents.loop import run_agent
 from ufc_agent.backend import notify_backend
 from ufc_agent.config import PROJECT_ROOT
 from ufc_agent.fetch.http import FetchError
-from ufc_agent.fetch.ufc_card import bout_line, card_fingerprint, event_start, has_result, parse_card
+from ufc_agent.fetch.ufc_card import (bout_line, bout_over, card_fingerprint, event_start, has_result, live_feed_url,
+                                      parse_card, parse_live_feed)
 from ufc_agent.llm.client import LLMClient, QuotaExhausted
 from ufc_agent.runlog import RunLog
 from ufc_agent.tools.registry import ToolRegistry
@@ -35,6 +37,8 @@ UFC_EVENT_URL = "https://www.ufc.com/event/{slug}"
 POLL_SECONDS = 120
 MAX_HOURS = 8
 FETCH_FAILURES_BEFORE_SEARCH = 3
+# The feed host the ufc.com event page points at, on top of the usual allowed domains.
+LIVE_FEED_DOMAIN = "d29dxerjsp82wz.cloudfront.net"
 SEARCH_EVERY_SECONDS = 600
 SHADOW_DIR = PROJECT_ROOT / "data" / "live_shadow"
 # --auto watches an event from this long before its first card section starts ...
@@ -104,11 +108,12 @@ class LiveEventAgent:
                 "flagged": outcome["ok_calls"].get("flag_issue", 0), "agent_ran": True}
 
 
-def watch(agent, run_log, event_id, event_name, source_url, fetch_html, poll_seconds=POLL_SECONDS,
+def watch(agent, run_log, event_id, event_name, source_url, fetch_bouts, poll_seconds=POLL_SECONDS,
           max_hours=MAX_HOURS, sleep=time.sleep, clock=time.monotonic, single_pass=False,
           on_results=None) -> dict:
-    """Poll until no bout is pending, the page shows every bout finished, or max_hours pass.
+    """Poll until no bout is pending, every bout is over, or max_hours pass.
 
+    fetch_bouts() returns the current bouts (parse_card / parse_live_feed shape) or raises FetchError.
     on_results() is called after a poll that saved at least one result (the backend nudge).
     """
     stats = {"polls": 0, "page_changes": 0, "agent_runs": 0, "searches": 0, "submitted": 0, "flagged": 0,
@@ -121,7 +126,7 @@ def watch(agent, run_log, event_id, event_name, source_url, fetch_html, poll_sec
         stats["polls"] += 1
         bouts = None
         try:
-            bouts = parse_card(fetch_html())
+            bouts = fetch_bouts()
             failures = 0
         except FetchError:
             failures += 1
@@ -154,7 +159,7 @@ def watch(agent, run_log, event_id, event_name, source_url, fetch_html, poll_sec
         if not agent.pending_bouts(event_id):
             stopped = "no_pending_bouts"
             break
-        if bouts and all(has_result(b) for b in bouts) and last_fingerprint == card_fingerprint(bouts):
+        if bouts and all(bout_over(b) for b in bouts) and last_fingerprint == card_fingerprint(bouts):
             stopped = "card_finished"
             break
         if single_pass:
@@ -193,12 +198,42 @@ def find_live_event(db_tools, fetcher, now=None):
     event = pick_live_event(candidates, starts, now)
     if event is None:
         return None, report
+    event["starts_at"] = starts[str(event["id"])]
     return event, UFC_EVENT_URL.format(slug=event["slug"])
+
+
+def hours_left_in_window(start, now):
+    """Hours from now until the watch window of an event starting at start closes."""
+    return (start + datetime.timedelta(hours=WATCH_WINDOW_HOURS) - now).total_seconds() / 3600
+
+
+def bout_fetcher(fetcher, page_url):
+    """fetch_bouts for watch(): read the page once for its live feed URL, then poll the feed.
+
+    Falls back to polling the page itself when the page names no feed.
+    """
+    feed_url = None
+
+    def fetch_bouts():
+        nonlocal feed_url
+        if feed_url is None:
+            html = fetcher.get(page_url, use_cache=False)
+            feed_url = live_feed_url(html) or ""
+            if not feed_url:
+                return parse_card(html)
+        if not feed_url:
+            return parse_card(fetcher.get(page_url, use_cache=False))
+        try:
+            return parse_live_feed(fetcher.get(feed_url, use_cache=False))
+        except ValueError as exc:
+            raise FetchError(f"{feed_url} is not valid JSON: {exc}") from exc
+
+    return fetch_bouts
 
 
 def main():
     from ufc_agent.db import connect
-    from ufc_agent.fetch.http import Fetcher
+    from ufc_agent.fetch.http import DEFAULT_ALLOWED_DOMAINS, Fetcher
     from ufc_agent.tools.db_tools import DBTools
 
     parser = argparse.ArgumentParser(description="Record results of one event while it happens")
@@ -215,13 +250,16 @@ def main():
 
     conn = connect()
     db_tools = DBTools(conn, dry_run=shadow)
-    fetcher = Fetcher()
+    # A 6-hour watch polls about 180 times, near the default budget of 200.
+    fetcher = Fetcher(allowed_domains=(*DEFAULT_ALLOWED_DOMAINS, LIVE_FEED_DOMAIN), max_requests=1000)
     if args.auto:
         event, found = find_live_event(db_tools, fetcher)
         if event is None:
             print(json.dumps({"status": "idle", "message": "no event is on now", "checked": found}, indent=2))
             return
         args.event_id, source_url = str(event["id"]), args.url or found
+        hours_left = hours_left_in_window(event["starts_at"], datetime.datetime.now(datetime.timezone.utc))
+        args.max_hours = min(args.max_hours, hours_left)
     else:
         event = conn.execute("SELECT id, name, slug, status FROM events WHERE id = %s", (args.event_id,)).fetchone()
         if event is None:
@@ -229,11 +267,10 @@ def main():
         source_url = args.url or UFC_EVENT_URL.format(slug=event["slug"])
 
     if args.html_file:
-        def fetch_html():
-            return Path(args.html_file).read_text(encoding="utf-8")
+        def fetch_bouts():
+            return parse_card(Path(args.html_file).read_text(encoding="utf-8"))
     else:
-        def fetch_html():
-            return fetcher.get(source_url, use_cache=False)
+        fetch_bouts = bout_fetcher(fetcher, source_url)
 
     agent = LiveEventAgent(LLMClient.from_env(), ToolRegistry(db_tools, fetcher))
     db_tools.set_event_live(args.event_id)
@@ -243,7 +280,7 @@ def main():
         nudge()  # "event is live" notification
     run_log = RunLog(conn, "live_event", {"event_id": args.event_id, "url": source_url, "shadow": shadow})
     try:
-        result = watch(agent, run_log, args.event_id, event["name"], source_url, fetch_html,
+        result = watch(agent, run_log, args.event_id, event["name"], source_url, fetch_bouts,
                        poll_seconds=args.poll, max_hours=args.max_hours, single_pass=bool(args.html_file),
                        on_results=nudge)
     except Exception as exc:

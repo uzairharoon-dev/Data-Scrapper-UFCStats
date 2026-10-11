@@ -9,7 +9,8 @@ from pydantic import ValidationError
 from tests.test_sync_upcoming import llm_reply, tool_call
 from ufc_agent.agents.live_event import FETCH_FAILURES_BEFORE_SEARCH, LiveEventAgent, watch
 from ufc_agent.fetch.http import FetchError
-from ufc_agent.fetch.ufc_card import bout_line, card_fingerprint, has_result, parse_card
+from ufc_agent.fetch.ufc_card import (bout_line, bout_over, card_fingerprint, has_result, live_feed_url, parse_card,
+                                      parse_live_feed)
 from ufc_agent.llm.client import QuotaExhausted
 from ufc_agent.schemas.models import LiveResult, ufcstats_method
 from ufc_agent.tools.db_tools import NameIndex
@@ -18,6 +19,7 @@ from ufc_agent.tools.registry import ToolRegistry
 FIXTURES = Path(__file__).parent / "fixtures"
 COMPLETED = (FIXTURES / "ufc_event_completed.html").read_text(encoding="utf-8")
 UPCOMING = (FIXTURES / "ufc_event_upcoming.html").read_text(encoding="utf-8")
+FEED_FINAL = (FIXTURES / "ufc_live_feed_final.json").read_text(encoding="utf-8")
 URL = "https://www.ufc.com/event/ufc-332"
 
 
@@ -41,6 +43,70 @@ def test_fingerprint_changes_only_with_results():
     assert card_fingerprint(bouts) == card_fingerprint(same)
     same[3]["method"] = "Submission"
     assert card_fingerprint(bouts) != card_fingerprint(same)
+
+
+def feed_in_progress():
+    """FEED_FINAL as it looked mid-event: the first two bouts done, the rest not started."""
+    data = json.loads(FEED_FINAL)
+    for fight in data["LiveEventDetail"]["FightCard"][2:]:
+        fight["Status"], fight["Result"] = "Upcoming", {"Method": None, "EndingRound": None, "EndingTime": None}
+        for fighter in fight["Fighters"]:
+            fighter["Outcome"] = {"OutcomeId": None, "Outcome": None}
+    return json.dumps(data)
+
+
+def test_parse_live_feed_final_card():
+    bouts = parse_live_feed(FEED_FINAL)
+    assert len(bouts) == 12 and all(has_result(b) and b["final"] for b in bouts)
+    assert bout_line(bouts[0]) == ("Middleweight Bout: Brendan Allen [Win] vs Christian Leroy Duncan [Loss] "
+                                   "| Submission | round 5 | 2:46")
+    assert bouts[-1]["red_outcome"] == bouts[-1]["blue_outcome"] == "Draw"
+
+
+def test_parse_live_feed_matches_page_names_before_results():
+    feed = parse_live_feed(feed_in_progress())
+    page = parse_card(UPCOMING)
+    assert [(b["red"], b["blue"], b["weight_class"]) for b in feed[:11]] == [
+        (b["red"], b["blue"], b["weight_class"]) for b in page[:11]]
+    assert [has_result(b) for b in feed[:3]] == [True, True, False]
+
+
+def test_bout_over_counts_cancelled_final_bouts():
+    bout = {"method": "", "red_outcome": "", "blue_outcome": "", "final": True}
+    assert bout_over(bout) and not has_result(bout)
+    assert not bout_over({**bout, "final": False})
+
+
+def test_live_feed_url_from_drupal_settings():
+    settings = {"ufcLiveStatsApi": {"baseUrl": "https://d29dxerjsp82wz.cloudfront.net/api/v3"},
+                "eventLiveStats": {"event_fmid": "1344", "final": False, "mode": "live"}}
+    html = f'<script type="application/json" data-drupal-selector="drupal-settings-json">{json.dumps(settings)}</script>'
+    assert live_feed_url(html) == "https://d29dxerjsp82wz.cloudfront.net/api/v3/event/live/1344.json"
+    assert live_feed_url(UPCOMING) is None
+
+
+def test_bout_fetcher_reads_page_once_then_polls_feed():
+    from ufc_agent.agents.live_event import bout_fetcher
+
+    page = ('<script type="application/json" data-drupal-selector="drupal-settings-json">'
+            '{"ufcLiveStatsApi": {"baseUrl": "https://feed.test/api/v3"}, "eventLiveStats": {"event_fmid": "1344"}}'
+            '</script>')
+    fetcher = MagicMock()
+    fetcher.get.side_effect = lambda url, use_cache: page if url == URL else FEED_FINAL
+    fetch_bouts = bout_fetcher(fetcher, URL)
+    assert len(fetch_bouts()) == 12 and len(fetch_bouts()) == 12
+    assert [c.args[0] for c in fetcher.get.call_args_list] == [
+        URL, "https://feed.test/api/v3/event/live/1344.json", "https://feed.test/api/v3/event/live/1344.json"]
+
+
+def test_bout_fetcher_falls_back_to_page_without_feed():
+    from ufc_agent.agents.live_event import bout_fetcher
+
+    fetcher = MagicMock()
+    fetcher.get.return_value = COMPLETED
+    fetch_bouts = bout_fetcher(fetcher, URL)
+    assert len(fetch_bouts()) == 14 and len(fetch_bouts()) == 14
+    assert all(c.args[0] == URL for c in fetcher.get.call_args_list)
 
 
 def test_ufcstats_method():
@@ -122,18 +188,18 @@ class FakeAgent:
 def run_watch(agent, pages, **kwargs):
     pages = iter(pages)
 
-    def fetch_html():
+    def fetch_bouts():
         page = next(pages)
         if isinstance(page, Exception):
             raise page
-        return page
+        return parse_live_feed(page) if page.startswith("{") else parse_card(page)
 
     clock = {"now": 0.0}
 
     def sleep(seconds):
         clock["now"] += seconds
 
-    return watch(agent, MagicMock(), "e1", "UFC 332", URL, fetch_html, poll_seconds=120, max_hours=1,
+    return watch(agent, MagicMock(), "e1", "UFC 332", URL, fetch_bouts, poll_seconds=120, max_hours=1,
                  sleep=sleep, clock=lambda: clock["now"], **kwargs)
 
 
@@ -143,6 +209,13 @@ def test_watch_runs_agent_only_when_page_changes_and_stops_when_card_finished():
     assert agent.calls == [0, 14]  # unchanged second poll skipped
     assert result["stopped"] == "card_finished"
     assert result["polls"] == 3 and result["submitted"] == 14
+
+
+def test_watch_follows_live_feed_until_card_final():
+    agent = FakeAgent(pending_after=99)
+    result = run_watch(agent, [feed_in_progress(), FEED_FINAL, FEED_FINAL])
+    assert agent.calls == [2, 12]
+    assert result["stopped"] == "card_finished"
 
 
 def test_watch_nudges_backend_only_after_saving_results():
@@ -224,7 +297,17 @@ def test_find_live_event_stores_real_start_and_survives_fetch_errors():
 
     event, url = find_live_event(db_tools, fetcher, now=start)
     assert event["id"] == "y" and url == "https://www.ufc.com/event/ufc-fight-night-october-10-2026"
+    assert event["starts_at"] == start
     db_tools.set_event_start.assert_called_once_with("y", start)
 
     event, report = find_live_event(db_tools, fetcher, now=start - datetime.timedelta(days=1))
     assert event is None and any("error" in r for r in report)
+
+
+def test_hours_left_in_window():
+    import datetime
+
+    from ufc_agent.agents.live_event import hours_left_in_window
+
+    start = datetime.datetime(2026, 10, 10, 21, 0, tzinfo=datetime.timezone.utc)
+    assert hours_left_in_window(start, start + datetime.timedelta(hours=7)) == 3

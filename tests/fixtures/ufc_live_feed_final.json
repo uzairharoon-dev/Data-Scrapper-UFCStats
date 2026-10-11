@@ -1,0 +1,563 @@
+{
+ "LiveEventDetail": {
+  "EventId": 1344,
+  "Name": "UFC Fight Night: Allen vs. Duncan",
+  "StartTime": "2026-10-10T21:00Z",
+  "Status": "Final",
+  "LiveFightId": null,
+  "FightCard": [
+   {
+    "FightId": 13116,
+    "FightOrder": 1,
+    "Status": "Final",
+    "CardSegment": "Main",
+    "Result": {
+     "Method": "Submission",
+     "EndingRound": 5,
+     "EndingTime": "2:46"
+    },
+    "WeightClass": {
+     "WeightClassId": 3,
+     "CatchWeight": null,
+     "Weight": "171-185",
+     "Description": "Middleweight",
+     "Abbreviation": "MW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 3333,
+      "Name": {
+       "FirstName": "Brendan",
+       "LastName": "Allen",
+       "NickName": "All In"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 3968,
+      "Name": {
+       "FirstName": "Christian Leroy",
+       "LastName": "Duncan",
+       "NickName": "CLD"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13160,
+    "FightOrder": 2,
+    "Status": "Final",
+    "CardSegment": "Main",
+    "Result": {
+     "Method": "Decision - Unanimous",
+     "EndingRound": 3,
+     "EndingTime": "5:00"
+    },
+    "WeightClass": {
+     "WeightClassId": 5,
+     "CatchWeight": null,
+     "Weight": "146-155",
+     "Description": "Lightweight",
+     "Abbreviation": "LW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4316,
+      "Name": {
+       "FirstName": "Matheus",
+       "LastName": "Camilo",
+       "NickName": "Jaguar"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     },
+     {
+      "FighterId": 3439,
+      "Name": {
+       "FirstName": "Jai",
+       "LastName": "Herbert",
+       "NickName": "Black Country Banger"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13161,
+    "FightOrder": 3,
+    "Status": "Final",
+    "CardSegment": "Main",
+    "Result": {
+     "Method": "Decision - Unanimous",
+     "EndingRound": 3,
+     "EndingTime": "5:00"
+    },
+    "WeightClass": {
+     "WeightClassId": 32,
+     "CatchWeight": null,
+     "Weight": "106-115",
+     "Description": "Women's Strawweight",
+     "Abbreviation": "WSW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 3646,
+      "Name": {
+       "FirstName": "Loopy",
+       "LastName": "Godinez",
+       "NickName": null
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 4021,
+      "Name": {
+       "FirstName": "Ketlen",
+       "LastName": "Souza",
+       "NickName": "Esquentadinha"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13162,
+    "FightOrder": 4,
+    "Status": "Final",
+    "CardSegment": "Main",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 2,
+     "EndingTime": "0:22"
+    },
+    "WeightClass": {
+     "WeightClassId": 6,
+     "CatchWeight": null,
+     "Weight": "136-145",
+     "Description": "Featherweight",
+     "Abbreviation": "FTW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 2119,
+      "Name": {
+       "FirstName": "Andre",
+       "LastName": "Fili",
+       "NickName": "Touchy"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 3541,
+      "Name": {
+       "FirstName": "Kai",
+       "LastName": "Kamaka III",
+       "NickName": "Da Fighting Hawaiian"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13164,
+    "FightOrder": 5,
+    "Status": "Final",
+    "CardSegment": "Main",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 2,
+     "EndingTime": "2:39"
+    },
+    "WeightClass": {
+     "WeightClassId": 7,
+     "CatchWeight": null,
+     "Weight": "126-135",
+     "Description": "Bantamweight",
+     "Abbreviation": "BW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4224,
+      "Name": {
+       "FirstName": "Malcolm",
+       "LastName": "Wellmaker",
+       "NickName": "The Machine"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     },
+     {
+      "FighterId": 4228,
+      "Name": {
+       "FirstName": "Otari",
+       "LastName": "Tanzilovi",
+       "NickName": null
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13163,
+    "FightOrder": 6,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 2,
+     "EndingTime": "3:35"
+    },
+    "WeightClass": {
+     "WeightClassId": 2,
+     "CatchWeight": null,
+     "Weight": "186-205",
+     "Description": "Light Heavyweight",
+     "Abbreviation": "LHW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4320,
+      "Name": {
+       "FirstName": "Julius",
+       "LastName": "Walker",
+       "NickName": "Juice Box"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 2844,
+      "Name": {
+       "FirstName": "Gerald",
+       "LastName": "Meerschaert",
+       "NickName": "GM3"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13166,
+    "FightOrder": 7,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 1,
+     "EndingTime": "4:23"
+    },
+    "WeightClass": {
+     "WeightClassId": 5,
+     "CatchWeight": null,
+     "Weight": "146-155",
+     "Description": "Lightweight",
+     "Abbreviation": "LW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 3965,
+      "Name": {
+       "FirstName": "Francisco",
+       "LastName": "Prado",
+       "NickName": null
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 3909,
+      "Name": {
+       "FirstName": "Ismael",
+       "LastName": "Bonfim",
+       "NickName": "Marreta"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13167,
+    "FightOrder": 8,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 1,
+     "EndingTime": "1:58"
+    },
+    "WeightClass": {
+     "WeightClassId": 4,
+     "CatchWeight": null,
+     "Weight": "156-170",
+     "Description": "Welterweight",
+     "Abbreviation": "WW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 2851,
+      "Name": {
+       "FirstName": "Niko",
+       "LastName": "Price",
+       "NickName": "The Hybrid"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 3299,
+      "Name": {
+       "FirstName": "Leon",
+       "LastName": "Shahbazyan",
+       "NickName": "S.O.G."
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13168,
+    "FightOrder": 9,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "Submission",
+     "EndingRound": 1,
+     "EndingTime": "1:49"
+    },
+    "WeightClass": {
+     "WeightClassId": 2,
+     "CatchWeight": null,
+     "Weight": "186-205",
+     "Description": "Light Heavyweight",
+     "Abbreviation": "LHW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4390,
+      "Name": {
+       "FirstName": "Felipe",
+       "LastName": "Franco",
+       "NickName": null
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     },
+     {
+      "FighterId": 4033,
+      "Name": {
+       "FirstName": "Brendson",
+       "LastName": "Ribeiro",
+       "NickName": "The Gorilla"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13169,
+    "FightOrder": 10,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 1,
+     "EndingTime": "2:59"
+    },
+    "WeightClass": {
+     "WeightClassId": 1,
+     "CatchWeight": null,
+     "Weight": "206-265",
+     "Description": "Heavyweight",
+     "Abbreviation": "HW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4490,
+      "Name": {
+       "FirstName": "Allen",
+       "LastName": "Frye Jr.",
+       "NickName": "AJ"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 4609,
+      "Name": {
+       "FirstName": "RJ",
+       "LastName": "Harris",
+       "NickName": "The Hammer"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13170,
+    "FightOrder": 11,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "KO/TKO",
+     "EndingRound": 1,
+     "EndingTime": "5:00"
+    },
+    "WeightClass": {
+     "WeightClassId": 25,
+     "CatchWeight": null,
+     "Weight": "126-135",
+     "Description": "Women's Bantamweight",
+     "Abbreviation": "WBW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4313,
+      "Name": {
+       "FirstName": "Alice",
+       "LastName": "Pereira",
+       "NickName": "Golden Girl"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 1,
+       "Outcome": "Win"
+      }
+     },
+     {
+      "FighterId": 4083,
+      "Name": {
+       "FirstName": "Daria",
+       "LastName": "Zhelezniakova",
+       "NickName": "Iron Lady"
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 2,
+       "Outcome": "Loss"
+      }
+     }
+    ]
+   },
+   {
+    "FightId": 13171,
+    "FightOrder": 12,
+    "Status": "Final",
+    "CardSegment": "Prelims1",
+    "Result": {
+     "Method": "Decision - Majority",
+     "EndingRound": 3,
+     "EndingTime": "5:00"
+    },
+    "WeightClass": {
+     "WeightClassId": 35,
+     "CatchWeight": null,
+     "Weight": "116-125",
+     "Description": "Women's Flyweight",
+     "Abbreviation": "WFLW"
+    },
+    "Fighters": [
+     {
+      "FighterId": 4098,
+      "Name": {
+       "FirstName": "Ernesta",
+       "LastName": "Kareckaite",
+       "NickName": "Heavy-Handed"
+      },
+      "Corner": "Red",
+      "Outcome": {
+       "OutcomeId": 3,
+       "Outcome": "Draw"
+      }
+     },
+     {
+      "FighterId": 3279,
+      "Name": {
+       "FirstName": "Melissa",
+       "LastName": "Gatto",
+       "NickName": null
+      },
+      "Corner": "Blue",
+      "Outcome": {
+       "OutcomeId": 3,
+       "Outcome": "Draw"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
