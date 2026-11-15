@@ -4,7 +4,7 @@ Each provider has its own requests-per-minute limiter. When a provider is rate l
 down, or returns an unusable response, the next provider in the chain is tried.
 
 The chain comes from LLM_CHAIN in .env, e.g.
-    LLM_CHAIN=gemini:gemini-2.5-flash,openrouter:nvidia/nemotron-3-super-120b-a12b:free
+    LLM_CHAIN=gemini:gemini-2.5-flash,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free
 
 A 429 benches the provider until the reset time the error names (free tiers also have daily caps:
 gemini-2.5-flash allows 20 requests a day, OpenRouter free models 50 without credits), or for
@@ -24,13 +24,13 @@ from ufc_agent.config import optional_env, require_env
 PROVIDER_ENDPOINTS = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
-    # OpenCode Zen. Its free models refuse API use outside the OpenCode app (403 FreeTierError);
-    # only space-bunny-free answered when this was written. Check their terms before relying on it.
+    # OpenCode Zen. Its free models refuse API use outside the OpenCode app (429 FreeUsageLimitError);
+    # only its paid models work here.
     "opencode": ("https://opencode.ai/zen/v1", "OPENCODE_API_KEY"),
 }
 # Free-tier request limits per minute. Check the provider docs; they change.
 DEFAULT_RPM = {"gemini": 8, "openrouter": 15, "opencode": 10}
-DEFAULT_CHAIN = "gemini:gemini-2.5-flash,openrouter:nvidia/nemotron-3-super-120b-a12b:free"
+DEFAULT_CHAIN = "gemini:gemini-2.5-flash,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
 REASONING_EFFORTS = ("none", "low", "medium", "high")
 
 

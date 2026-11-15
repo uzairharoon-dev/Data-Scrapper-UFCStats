@@ -310,10 +310,12 @@ OpenRouter raises its free-model cap to 1,000 requests a day, which covers every
 benches a provider until the reset time a 429 names, waits out short cooldowns, and raises
 `QuotaExhausted` when every provider is out for longer than 2 minutes.
 
-The chain now starts with OpenCode Zen (`LLM_CHAIN=opencode:space-bunny-free,gemini:...,openrouter:...`).
-OpenCode's free models refuse API use outside the OpenCode app ("OpenCode's free tier can only be used
-from within OpenCode"); `space-bunny-free` answered anyway when this was set up. Treat it as likely
-against their terms and liable to stop working without notice.
+The chain was briefly led by OpenCode Zen (`opencode:space-bunny-free`). By 2026-11-15 that model
+returned "Model is unavailable", and every other OpenCode free model answered API calls with
+429 `FreeUsageLimitError` ("Free models work in OpenCode"). OpenRouter also dropped the free
+`nemotron-3-super-120b-a12b`. The chain is now
+`gemini:gemini-2.5-flash,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,openrouter:baidu/ernie-5.5-flash-preview:free,openrouter:openrouter/free`.
+All three OpenRouter entries share the one 50-a-day free cap, so they add fallbacks, not quota.
 
 ## 13. Risks
 
