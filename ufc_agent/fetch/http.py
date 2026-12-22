@@ -29,8 +29,10 @@ DEFAULT_ALLOWED_DOMAINS = (
     "bloodyelbow.com",
 )
 
+CHALLENGE_TEXT = "Checking your browser"
+# The page has written the required zeros both as target=new Array(2+1).join("0") and as target="00".
 CHALLENGE_RE = re.compile(
-    r'var nonce="(?P<nonce>[^"]+)".*?target=new Array\((?P<difficulty>\d+)\+1\)',
+    r'var nonce="(?P<nonce>[^"]+)".*?target=(?:new Array\((?P<difficulty>\d+)\+1\)|"(?P<zeros>0+)")',
     re.S,
 )
 RETRY_STATUSES = {429, 500, 502, 503, 504}
@@ -59,7 +61,7 @@ def solve_challenge(html):
     if not match:
         return None
     nonce = match.group("nonce")
-    prefix = "0" * int(match.group("difficulty"))
+    prefix = match.group("zeros") or "0" * int(match.group("difficulty"))
     n = 0
     while not hashlib.sha256(f"{nonce}:{n}".encode()).hexdigest().startswith(prefix):
         n += 1
@@ -150,11 +152,13 @@ class Fetcher:
             if cached is not None:
                 return cached
 
-        html = self._request("GET", url).text
-        challenge = solve_challenge(html) if "Checking your browser" in html else None
+        response = self._request("GET", url)
+        html = response.text
+        challenge = solve_challenge(html) if CHALLENGE_TEXT in html else None
         if challenge:
             nonce, n = challenge
-            self._request("POST", urljoin(url, "/__c"), data={"nonce": nonce, "n": n})
+            # Post to where the page ended up: http redirects to https, and a redirected POST becomes a GET.
+            self._request("POST", urljoin(str(response.url), "/__c"), data={"nonce": nonce, "n": n})
             html = self._request("GET", url).text
 
         self._write_cache(url, html)

@@ -111,3 +111,26 @@ def test_solve_challenge_finds_valid_nonce():
     nonce, n = solve_challenge('var nonce="xyz"; target=new Array(2+1)')
     assert hashlib.sha256(f"{nonce}:{n}".encode()).hexdigest().startswith("00")
     assert solve_challenge("<p>no challenge</p>") is None
+
+
+def test_solve_challenge_reads_literal_target():
+    nonce, n = solve_challenge('var nonce="49aea0cfa733709a", target="00";')
+    assert nonce == "49aea0cfa733709a"
+    assert hashlib.sha256(f"{nonce}:{n}".encode()).hexdigest().startswith("00")
+
+
+def test_posts_challenge_answer_to_the_redirected_host(tmp_path):
+    challenge_page = 'Checking your browser <script>var nonce="abc", target="0";</script>'
+    state = {"solved": False}
+
+    def handler(request):
+        if request.url.scheme == "http":
+            return httpx.Response(301, headers={"location": str(request.url.copy_with(scheme="https"))})
+        if request.method == "POST":
+            state["solved"] = True
+            return httpx.Response(204)
+        return httpx.Response(200, text="real page" if state["solved"] else challenge_page)
+
+    fetcher, _ = make_fetcher(handler, tmp_path)
+    fetcher.client.follow_redirects = True
+    assert fetcher.get("http://ufcstats.com/a", use_cache=False) == "real page"
