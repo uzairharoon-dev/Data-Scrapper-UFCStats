@@ -160,6 +160,9 @@ class Fetcher:
             # Post to where the page ended up: http redirects to https, and a redirected POST becomes a GET.
             self._request("POST", urljoin(str(response.url), "/__c"), data={"nonce": nonce, "n": n})
             html = self._request("GET", url).text
+        # Never pass the check page off as content: jobs would read it as an empty page and report success.
+        if CHALLENGE_TEXT in html:
+            raise FetchError(f"{url} still shows its browser check; its format may have changed")
 
         self._write_cache(url, html)
         return html

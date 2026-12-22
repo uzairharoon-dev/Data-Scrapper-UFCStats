@@ -134,3 +134,14 @@ def test_posts_challenge_answer_to_the_redirected_host(tmp_path):
     fetcher, _ = make_fetcher(handler, tmp_path)
     fetcher.client.follow_redirects = True
     assert fetcher.get("http://ufcstats.com/a", use_cache=False) == "real page"
+
+
+@pytest.mark.parametrize("page", [
+    'Checking your browser <script>var nonce="abc", target="0";</script>',
+    "Checking your browser <script>some new format</script>",
+])
+def test_raises_when_the_browser_check_stays(tmp_path, page):
+    fetcher, _ = make_fetcher(lambda request: httpx.Response(200, text=page), tmp_path)
+    with pytest.raises(FetchError, match="browser check"):
+        fetcher.get("http://ufcstats.com/a")
+    assert not list(tmp_path.iterdir())
