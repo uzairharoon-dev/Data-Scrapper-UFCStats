@@ -496,7 +496,9 @@ class DBTools:
         Fighters are matched by their ufcstats URL, never by corner: the results page lists the winner
         first, which need not be the red corner stored for the bout. Stored corners are kept and the
         stats are mapped onto them. Bouts still scheduled but missing from the results are marked
-        cancelled. Text values in raw_payload use the same keys and formats as the seeded data.
+        cancelled, and replacement bouts are added. The event takes the name on the page, which changes when
+        the main event does; its slug stays, because links use it. Text values in raw_payload use the same
+        keys and formats as the seeded data.
         """
         event_source_id = ufcstats_id(results.event_url)
         try:
@@ -511,6 +513,7 @@ class DBTools:
                 self.conn.rollback()
                 return {"status": "ok", "message": f"{event['name']}: manual override set, left unchanged"}
             event_id = str(event["id"])
+            event_name = clean(results.event_name) or event["name"]
 
             rows = self.conn.execute(
                 "SELECT id, source_id, red_fighter_id, blue_fighter_id, status, manual_override FROM fights "
@@ -615,9 +618,10 @@ class DBTools:
                     ).fetchall()
                 ]
             self.conn.execute(
-                "UPDATE events SET status = 'completed', "
+                "UPDATE events SET status = 'completed', name = %s, "
                 "raw_payload = COALESCE(raw_payload, '{}'::jsonb) || %s, updated_at = NOW() WHERE id = %s",
-                (Jsonb({"results_sources": results.sources, "completed_by": "post_event_stats"}), event_id),
+                (event_name, Jsonb({"results_sources": results.sources, "completed_by": "post_event_stats"}),
+                 event_id),
             )
             if self.dry_run:
                 self.conn.rollback()
@@ -632,7 +636,7 @@ class DBTools:
             self._name_index = None
         return {
             "status": "ok",
-            "message": f"{event['name']}: {len(recorded_fights)} fights completed" + (" (dry run)" if self.dry_run else ""),
+            "message": f"{event_name}: {len(recorded_fights)} fights completed" + (" (dry run)" if self.dry_run else ""),
             "new_fighters": new_fighters,
             "cancelled_bouts": cancelled,
         }

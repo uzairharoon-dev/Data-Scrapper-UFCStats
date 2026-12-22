@@ -3,7 +3,7 @@ import re
 from datetime import date, timedelta
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ufc_agent.normalize import clean, height_to_inches, name_key, parse_date, to_float
 
@@ -203,10 +203,17 @@ class FightOutcome(BaseModel):
     round: int = Field(ge=1, le=5)
     time: str
 
+    @field_validator("outcome", mode="before")
+    @classmethod
+    def lower_outcome(cls, value):
+        """The page prints "Win"."""
+        return value.strip().lower() if isinstance(value, str) else value
+
 
 class EventResults(BaseModel):
     """Every fight of one completed event, in page order."""
     event_url: str
+    event_name: Optional[str] = None
     fights: list[FightOutcome] = Field(min_length=1)
     sources: list[str] = Field(min_length=1)
 

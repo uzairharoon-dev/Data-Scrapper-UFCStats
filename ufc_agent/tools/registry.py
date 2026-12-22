@@ -289,6 +289,8 @@ class ToolRegistry:
                     "type": "object",
                     "properties": {
                         "event_url": {"type": "string", "description": "ufcstats.com/event-details/... URL"},
+                        "event_name": {"type": "string",
+                                       "description": "Event name exactly as printed at the top of the page"},
                         "fights": {
                             "type": "array", "minItems": 1,
                             "description": "Every fight row in page order",
@@ -297,7 +299,7 @@ class ToolRegistry:
                                 "properties": {
                                     "fight_url": {"type": "string", "description": "The row's fight-details URL"},
                                     "outcome": {"type": "string", "enum": ["win", "draw", "nc"],
-                                                "description": "The W/L column"},
+                                                "description": "The W/L column, in lower case"},
                                     "fighters": {
                                         "type": "array", "minItems": 2, "maxItems": 2,
                                         "description": "Both fighters in the order the row lists them",

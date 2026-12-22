@@ -66,3 +66,7 @@ def test_event_results_rejects_fighter_in_two_fights():
 def test_event_results_rejects_bad_event_url():
     with pytest.raises(ValidationError, match="event_url"):
         EventResults(**results(event_url="https://www.ufc.com/event/ufc-322"))
+
+
+def test_event_results_accepts_outcome_as_printed():
+    assert EventResults(**results([fight(outcome="Win")])).fights[0].outcome == "win"
