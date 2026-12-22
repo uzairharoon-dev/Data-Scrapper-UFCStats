@@ -220,7 +220,8 @@ docs/                    this plan
      `submit_event_results` with every fight: outcome, method, round, time, title fight, and each
      fighter's KD, Str, Td and Sub. Fighters are matched by URL, not corner (ufcstats lists the winner
      first). Fights and the event are marked `completed`; bouts missing from the results are marked
-     `cancelled`. Pick settlement is deferred.
+     `cancelled`, replacement bouts are added, and the event takes the name on the page (its slug stays).
+     Pick settlement is deferred.
    - Run: `python -m ufc_agent.agents.post_event_stats [--event-id <uuid>]`. Default targets are
      ufcstats events still `scheduled`/`live` 6+ hours after their start.
    - Eval: `python -m evals.eval_runner [--events 30] [--skip N]`. Uses `DBTools(dry_run=True)`: every
@@ -295,6 +296,9 @@ docs/                    this plan
      now. Each run stays under GitHub's 6-hour job limit; a concurrency group keeps one watcher at a
      time, and the next hourly run continues a long card. Manual runs can choose shadow mode, whose
      output is uploaded as an artifact.
+   - Failures show up as red runs: `sync_upcoming` exits 1 when it saved no card, and `post_event_stats`
+     exits 1 when an event ended `partial` or `error`. `Fetcher.get` raises when ufcstats keeps showing
+     its browser check, instead of returning that page as content.
    - Required repository secrets: `SUPABASE_DB_URL`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`,
      `OPENCODE_API_KEY`; repository variable `LLM_CHAIN`.
    - Limits: scheduled runs can start 5 to 30 minutes late; scheduled workflows are disabled after 60
