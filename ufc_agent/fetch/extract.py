@@ -2,13 +2,16 @@
 
 Tables are kept as `cell | cell | cell` rows because stats pages are mostly tables.
 With include_links, links render as `text <url>`, a table row's data-link as a trailing `<url>`,
-and images as `[img:file.png]`, so the agent can follow event, fight and fighter pages.
+and images as `[img:file.png]` (without any cache-busting hash), so the agent can follow event, fight
+and fighter pages.
 """
 import re
 from urllib.parse import urljoin, urlparse
 
 from selectolax.lexbor import LexborHTMLParser
 
+# ufcstats serves belt.png as belt.667745c3d6ce.png.
+IMAGE_HASH_RE = re.compile(r"\.[0-9a-f]{8,}(?=\.\w+$)")
 DROP_TAGS = ["script", "style", "noscript", "svg", "iframe", "form", "nav", "footer", "header", "head"]
 BLOCK_TAGS = {
     "p", "div", "section", "article", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -40,7 +43,7 @@ def _table_to_text(table, include_links=False):
 def _inline_links(body, base_url):
     for img in body.css("img"):
         src = img.attributes.get("src") or ""
-        name = urlparse(src).path.rsplit("/", 1)[-1]
+        name = IMAGE_HASH_RE.sub("", urlparse(src).path.rsplit("/", 1)[-1])
         img.replace_with(f" [img:{name}] " if name else "")
     for link in body.css("a[href]"):
         href = (link.attributes.get("href") or "").strip()

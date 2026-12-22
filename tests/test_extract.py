@@ -66,3 +66,8 @@ def test_html_to_text_links_off_by_default():
     html = '<body><table><tr data-link="http://x/f"><td><a href="http://x/a">A</a></td></tr></table></body>'
     _, text, _ = html_to_text(html)
     assert text == "A"
+
+
+def test_html_to_text_drops_image_hashes():
+    html = '<body><p>Lightweight <img src="/static/img/belt.667745c3d6ce.png"></p></body>'
+    assert html_to_text(html, include_links=True)[1] == "Lightweight [img:belt.png]"
