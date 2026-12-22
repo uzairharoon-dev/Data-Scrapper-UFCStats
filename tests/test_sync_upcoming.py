@@ -145,3 +145,11 @@ def test_loop_stops_as_incomplete_after_repeated_empty_replies():
     assert outcome["empty_reply"] is True
     assert outcome["hit_step_limit"] is False
     assert llm.chat.call_count == EMPTY_REPLY_RETRIES + 1
+
+
+def test_agent_that_saves_no_card_is_partial():
+    llm = MagicMock()
+    llm.chat.side_effect = [llm_reply()]
+    result = SyncUpcomingAgent(llm, ToolRegistry(MagicMock(), None, search=object())).run(MagicMock())
+    assert result["cards_saved"] == 0
+    assert result["status"] == "partial"

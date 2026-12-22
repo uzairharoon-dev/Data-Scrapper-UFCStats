@@ -99,3 +99,22 @@ def test_run_agent_treats_error_results_as_failures():
     outcome = run_agent(llm, registry, "sync_rankings", "prompt", {}, MagicMock())
     assert outcome["failed_calls"] == {"submit_rankings": 1}
     assert outcome["ok_calls"] == {}
+
+
+def run_post_event_stats(fetch_result):
+    llm = MagicMock()
+    llm.chat.side_effect = [llm_reply(tool_call("c1", "fetch_page", "{}")), llm_reply()]
+    registry = MagicMock()
+    registry.db_tools.event_for_results.return_value = {"event": {"name": "UFC 335"}}
+    registry.dispatch.return_value = fetch_result
+    return PostEventStatsAgent(llm, registry).run("e1", MagicMock())
+
+
+def test_post_event_stats_without_results_is_not_ready():
+    assert run_post_event_stats({"result": {"text": "no results"}, "is_error": False})["status"] == "not_ready"
+
+
+def test_post_event_stats_with_unreadable_page_is_partial():
+    result = run_post_event_stats({"result": "still shows its browser check", "is_error": True})
+    assert result["status"] == "partial"
+    assert result["failed_fetches"] == 1

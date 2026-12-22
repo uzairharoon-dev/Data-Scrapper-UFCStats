@@ -25,8 +25,8 @@ SYSTEM_PROMPT = f"""You keep upcoming UFC events and their fight cards in the da
       - event_url, name and location exactly as printed, and date as YYYY-MM-DD.
       - bouts: every bout row in page order; the first row is the main event. In each row the first
         fighter is red and the second is blue. Give each fighter's name and fighter-details URL, the
-        weight class, the fight-details URL at the end of the row, and is_title_fight=true only when the
-        row shows [img:belt.png].
+        weight class, the row's fight-details URL, and is_title_fight=true only when the row shows
+        [img:belt.png].
       - sources: the event page URL.
 4. If submit_event_card returns errors, fix exactly what they name and resubmit once. If it still
    fails, call flag_issue with the event name and the errors, and move on.
@@ -60,10 +60,13 @@ class SyncUpcomingAgent:
             "cards_saved": outcome["ok_calls"].get("submit_event_card", 0),
             "issues_flagged": outcome["ok_calls"].get("flag_issue", 0),
             "failed_submits": outcome["failed_calls"].get("submit_event_card", 0),
+            "failed_fetches": outcome["failed_calls"].get("fetch_page", 0),
             "hit_step_limit": outcome["hit_step_limit"],
             "empty_reply": outcome["empty_reply"],
         }
-        status = "partial" if outcome["hit_step_limit"] or outcome["empty_reply"] else "completed"
+        # There are always upcoming cards, so saving none means the pages could not be read.
+        incomplete = outcome["hit_step_limit"] or outcome["empty_reply"] or not summary["cards_saved"]
+        status = "partial" if incomplete else "completed"
         run_log.finish(status=status, summary=summary)
 
         return {
@@ -89,6 +92,9 @@ def main():
         run_log.finish(status="error", error=str(exc))
         raise
     print(json.dumps(result, indent=2))
+    # Fail the scheduled run, so stale cards do not go unnoticed.
+    if not result["cards_saved"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

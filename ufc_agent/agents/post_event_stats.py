@@ -18,14 +18,15 @@ MAX_STEPS = 8
 SYSTEM_PROMPT = """You record the results of one finished UFC event from ufcstats.com.
 
 1. Call fetch_page on event.event_url from the job input with include_links=true.
-2. If the fight table has no results yet (the W/L column has no "win", "draw" or "nc"), reply
+2. If the fight table has no results yet (the W/L column has no "Win", "Draw" or "NC"), reply
    "not ready" and stop.
-3. Otherwise call submit_event_results once with event_url, sources=[event_url] and every fight row in
-   page order. For each row:
-   - fight_url: the fight-details URL at the end of the row.
-   - outcome: the W/L value, "win", "draw" or "nc".
+3. Otherwise call submit_event_results once with event_url, event_name (the event name at the top of the
+   page, which can differ from the job input when the main event changed), sources=[event_url] and every
+   fight row in page order. For each row:
+   - fight_url: the row's fight-details URL.
+   - outcome: the W/L value in lower case, "win", "draw" or "nc".
    - fighters: both fighters in the order the row lists them, each with name, fighter-details url, and
-     their numbers from the Kd, Str, Td and Sub columns. Each of those columns shows two numbers: the
+     their numbers from the KD, STR, TD and SUB columns. Each of those columns shows two numbers: the
      first belongs to the first fighter, the second to the second fighter.
    - weight_class: the weight class text without any [img:...] marks.
    - is_title_fight: true only when the row shows [img:belt.png].
@@ -67,13 +68,14 @@ class PostEventStatsAgent:
             "results_saved": saved > 0,
             "issues_flagged": outcome["ok_calls"].get("flag_issue", 0),
             "failed_submits": outcome["failed_calls"].get("submit_event_results", 0),
+            "failed_fetches": outcome["failed_calls"].get("fetch_page", 0),
             "hit_step_limit": outcome["hit_step_limit"],
             "empty_reply": outcome["empty_reply"],
         }
         if saved:
             status = "completed"
         elif not (outcome["hit_step_limit"] or outcome["empty_reply"] or summary["failed_submits"]
-                  or summary["issues_flagged"]):
+                  or summary["failed_fetches"] or summary["issues_flagged"]):
             status = "not_ready"
         else:
             status = "partial"
@@ -121,6 +123,9 @@ def main():
             run_log.finish(status="error", error=str(exc))
             results.append({"event_id": event_id, "status": "error", "error": str(exc)})
     print(json.dumps(results, indent=2, default=str))
+    # Fail the scheduled run, so an event that cannot be completed does not go unnoticed.
+    if any(result["status"] in ("partial", "error") for result in results):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
